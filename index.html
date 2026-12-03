@@ -44,7 +44,7 @@ const txtOn=h=>{if(!hexOk(h))return'';const[r,g,b]=hexRGB(h);return(0.299*r+0.58
 const shC=(k,s)=>{s=s||(typeof sector!=='undefined'?sector:null);const b=SH[k];let bg=null;if(INT.includes(k)){const c=icOf(s)[k];if(c&&hexOk(c.c))bg=c.c}else if(s&&s.shc&&hexOk(s.shc[k]))bg=s.shc[k];return bg?[b[0],bg,darken(bg,.45)]:b};
 const shAbbr=(k,s)=>{s=s||sector;if(INT.includes(k)){const c=icOf(s)[k];return(c&&c.a)||('Inter'+(INT.indexOf(k)+1))}return{M:'Manhã',T:'Tarde',N:'Noite'}[k]||k};
 /* aparência da escala, por setor (tudo opcional): sigla do turno dentro da caixinha, cor do nome, cor para turno indefinido */
-const visOf=s=>Object.assign({txt:false,nameShift:false,nameBg:'',openBg:''},(s&&s.vis)||{});
+const visOf=s=>Object.assign({txt:false,sunFix:false,nameShift:false,nameBg:'',openBg:''},(s&&s.vis)||{});
 const nameBg=(f,s,d1)=>{const V=visOf(s);return hexOk(f.nc)?f.nc:(hexOk(V.nameBg)?V.nameBg:'')};
 const shKeys=s=>['M','T','N',...INT.split('').filter(k=>icOf(s)[k])];
 const shName=(k,s)=>{s=s||(typeof sector!=='undefined'?sector:null);if(INT.includes(k)){const c=icOf(s)[k];return(c&&c.n)||SH[k][0]}return SH[k][0]};
@@ -404,7 +404,7 @@ function mkSector(){const name=$('sn').value.trim().toUpperCase(),teams={};const
 function delSector(id){const s=unit.sectors.find(x=>x.id===id);if(!confirm(`ATENÇÃO: você vai excluir o setor "${s.name}".\n\nTodos os funcionários, turmas e escalas deste setor serão apagados e esta ação é IRREVERSÍVEL.\n\nDeseja realmente excluir?`))return;unit.sectors=unit.sectors.filter(x=>x.id!==id);unit.vacations=unit.vacations.filter(v=>unit.sectors.some(z=>(z.employees||[]).some(e=>e.id===v.employeeId)));log('Excluiu o setor '+s.name);go('home')}
 /* ===== escala ===== */
 const sm=()=>{const n=new Date(),d=new Date(n.getFullYear(),n.getMonth()+mo,1);return[d.getFullYear(),d.getMonth()]};
-function legend(){return '<div class="legend"><b>Índice:</b>'+shKeys(sector).map(k=>{const s=shC(k);return`<span><i style="background:${s[1]};border-left:5px solid ${s[2]}"></i>${shTitle(k)}</span>`}).join('')+'<span><i style="background:#dedbd3"></i>Folga (F)</span><span><i style="background:#f6efdc;border-left:3px solid #111;border-right:3px solid #111"></i>Domingo (linhas grossas; trabalha na cor do turno)</span><span><i style="background:#cdebd6"></i>Férias (dia/total)</span></div>'}
+function legend(){return '<div class="legend"><b>Índice:</b>'+shKeys(sector).map(k=>{const s=shC(k);return`<span><i style="background:${s[1]};border-left:5px solid ${s[2]}"></i>${shTitle(k)}</span>`}).join('')+'<span><i style="background:#dedbd3"></i>Folga (F)</span><span><i style="background:#f6efdc;border-left:3px solid #111;border-right:3px solid #111"></i>Domingo (linhas grossas)</span><span><i style="background:#cdebd6"></i>Férias (dia/total)</span></div>'}
 function scGet(s,y,m){return(s.scales||{})[y+'-'+pad(m+1)]||{ov:{},cells:{}}}
 function tbl(s,y,m,pr,ext){ext=pr&&ext?ext:null;const sc=scaleOf(s,y,m),n=new Date(y,m+1,0).getDate(),d1=new Date(y,m,1,12),V=visOf(s),B=ext?Math.max(0,Math.min(21,Math.floor(+ext.b||0))):0,A=ext?Math.max(0,Math.min(21,Math.floor(+ext.a||0))):0,
  pv=f=>{const r=effRot(f,s);return(r&&r.m!=='f')||Object.keys(sc.ov||{}).some(x=>x.startsWith('S|'+f.id+'_')&&sc.ov[x]!=='-')},
@@ -420,7 +420,7 @@ function tbl(s,y,m,pr,ext){ext=pr&&ext?ext:null;const sc=scaleOf(s,y,m),n=new Da
   emp.forEach(f=>{const sh=shC(shiftAt(f,{...s,scales:null},d1),s),op=isOpenT(f,s),nb=nameBg(f,s,d1);h+=`<tr><td class="name" style="${op?'':`border-left-color:${sh[2]};`}${nb?`background:${nb};color:${txtOn(nb)}`:''}">${esc(f.name)}${f.rot&&f.rot.m!=='f'?' ↻':''}${f.hours&&(f.hours.in||f.hours.out)?` <small style="color:${nb&&txtOn(nb)==='#fff'?'#ddd':'#555'};opacity:.8;font-size:10px;white-space:nowrap;font-weight:400">${esc(f.hours.in||'')}${f.hours.in&&f.hours.out?'–':''}${esc(f.hours.out||'')}</small>`:''}${pr?'':` <button class="ghost" onclick="empModal('${f.id}')">✎</button>`}</td>`;
    cols.forEach(cl=>{if(cl.gap){h+='<td class="gap"></td>';return}
     const x=cl.x,E=cl.g!=='m',xs=E?scGet(s,x.getFullYear(),x.getMonth()):sc,d=x.getDate(),sun=x.getDay()===0,v=vacInfo(f.id,x),off=!v&&isOff(f,s,x),k=f.id+'_'+x.getFullYear()+'-'+pad(x.getMonth()+1)+'_'+d,ed=!pr&&!E&&!sc.finished&&!v&&!off&&!is5(f),
-     col=!off&&!v&&(pcx(f,x)||(sun&&!op)),sk=col?shiftAt(f,s,x):null,cc=col?shC(sk,s):null,
+     col=!off&&!v&&(pcx(f,x)||(sun&&!op&&V.sunFix)),sk=col?shiftAt(f,s,x):null,cc=col?shC(sk,s):null,
      click=!pr&&brush.on?`onclick="paintSh('${f.id}',${d},0)"`:!pr&&!sc.finished&&is5(f)&&!v?`onclick="tog('${f.id}',${d})"`:'',
      sty=(col?`background:${cc[1]};color:${txtOn(cc[1])};`:'')+(!pr&&brush.on?'cursor:pointer;':'');
     let inner=v?`FÉR<br>${v.n}/${v.t}`:off?'F':is5(f)?'&nbsp;':esc(xs.cells[k]||'');
@@ -464,6 +464,7 @@ function visModal(){const s=sector,V=visOf(s);
  const colorRow=(lab,id,cur,setJs,none)=>`<div class="field"><label>${lab}</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="color" id="${id}" value="${hexOk(cur)?cur:'#ffffff'}" style="width:44px;height:32px;padding:0" onchange="${setJs.replace("'%c'",'this.value')}"><span>${swatches(setJs)}</span>${none?`<button class="ghost" onclick="${none}">Sem cor</button>`:''}</div></div>`;
  modal(`<h2>Aparência da escala · ${esc(s.name)}</h2><p class="hint">Vale só para este setor. Não muda nenhuma folga.</p>
  <div class="field check"><input type="checkbox" id="vtx" ${V.txt?'checked':''} onchange="setVis('txt',this.checked)"><label style="margin:0;text-transform:none">Escrever o turno dentro dos dias coloridos (Manhã, Tarde, Noite, Inter1, Inter2…)</label></div>
+ <div class="field check"><input type="checkbox" id="vsf" ${V.sunFix?'checked':''} onchange="setVis('sunFix',this.checked)"><label style="margin:0;text-transform:none">Colorir também os domingos trabalhados de quem tem turno fixo (sem pintar). Desligado: só colore o que você pintou ou equipes com turnos alternados</label></div>
  ${colorRow('Cor do nome dos funcionários e da barra de equipes (padrão: branco)','vnb',V.nameBg,"setVis('nameBg','%c')","setVis('nameBg','')")}
  <h3 style="margin:14px 0 6px;font-size:14px">Paleta dos turnos</h3>
  ${shKeys(s).map(k=>`<div class="row" style="gap:6px;align-items:center;padding:6px 0"><input type="color" value="${shC(k,s)[1]}" style="width:40px;height:30px;padding:0" onchange="setShc('${k}',this.value)"><b style="min-width:120px">${esc(shName(k,s))}</b><span>${swatches("setShc('"+k+"','%c')")}</span></div>`).join('')}
